@@ -1,149 +1,490 @@
-
-                        <!DOCTYPE html>
-                        <html lang="en">
-                        <head>
-                            <meta charset="UTF-8">
-                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-							<style>
-								body {
-									background-color: white; /* Ensure the iframe has a white background */
-								}
-
-								
-							</style>
-                        </head>
-                        <body>
-                            <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport, content="width=device-width, initial-scale=1.0">
-    <title>Bahn-Tracker</title>
-    <style>
-        body { font-family: sans-serif; text-align: center; padding: 20px; background: #f0f0f0; }
-        button { padding: 20px 40px; font-size: 1.2rem; border-radius: 10px; border: none; cursor: pointer; margin: 10px; }
-        .start { background: #28a745; color: white; }
-        .stop { background: #dc3545; color: white; }
-        #log { margin-top: 20px; text-align: left; background: white; padding: 10px; border-radius: 5px; height: 200px; overflow-y: auto; }
-        .stats { margin-top: 20px; font-weight: bold; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Bahntracker</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #3ddc84;
+    --green: #3ddc84;
+    --red: #ff5d5d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text);
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    min-height: 100vh;
+  }
+  .app { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; }
+  .card {
+    background: var(--card); border-radius: 16px; padding: 20px;
+    margin-bottom: 16px; border: 1px solid rgba(255,255,255,.06);
+  }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .big-time { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+  .status { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .scope-wrap { position: relative; margin: 12px 0; }
+  #wave { width: 100%; height: 90px; display: block; background: rgba(0,0,0,.35); border-radius: 10px; }
+  .scope-label { position: absolute; right: 8px; bottom: 4px; font-size: 10px; color: var(--muted); }
+  .bars { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; }
+  .bar-row .ax { width: 14px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .bar-track { flex: 1; height: 6px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  #barX { background: var(--accent); } #barY { background: #38bdf8; } #barZ { background: #ffb347; }
+  .live-stats { display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06); margin-bottom: 14px; }
+  .ls { text-align: center; }
+  .ls-val { display: block; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ls-lbl { font-size: 11px; color: var(--muted); }
+  .meter-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .meter-track { position: relative; height: 10px; background: rgba(255,255,255,.08); border-radius: 5px; overflow: hidden; }
+  .meter-fill { height: 100%; width: 0%; border-radius: 5px; transition: width .15s; background: var(--green); }
+  .meter-fill.hot { background: var(--red); }
+  .controls { display: flex; gap: 10px; margin-top: 16px; }
+  button {
+    flex: 1; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600;
+    cursor: pointer; color: #0d1117; background: var(--accent);
+  }
+  button:disabled { background: #30363d; color: var(--muted); cursor: not-allowed; }
+  #stopBtn { background: var(--red); color: #fff; }
+  #stopBtn:disabled { background: #30363d; color: var(--muted); }
+  .event-log { max-height: 220px; overflow-y: auto; }
+  .event-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.04); font-size: 13px; }
+  .event-item:last-child { border-bottom: none; }
+  .event-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .event-type { font-weight: 600; }
+  .event-type.move { color: var(--green); }
+  .event-type.stop { color: #ffb347; }
+  .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; }
+  .settings-row label { font-size: 14px; }
+  .toggle { position: relative; width: 44px; height: 24px; background: #30363d; border-radius: 12px; cursor: pointer; transition: background .2s; }
+  .toggle.on { background: var(--green); }
+  .toggle::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+    background: #fff; border-radius: 50%; transition: transform .2s;
+  }
+  .toggle.on::after { transform: translateX(20px); }
+  select {
+    background: var(--card); color: var(--text); border: 1px solid rgba(255,255,255,.1);
+    border-radius: 8px; padding: 6px 10px; font-size: 14px;
+  }
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .result-cell { background: rgba(255,255,255,.03); padding: 12px; border-radius: 10px; }
+  .result-cell .val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .result-cell .lbl { font-size: 11px; color: var(--muted); }
+</style>
 </head>
 <body>
+<div class="app">
+  <header style="margin-bottom:16px;">
+    <h1>🚄 Bahntracker</h1>
+    <div class="subtitle">Erfasse deine Fahrten per Beschleunigungssensor</div>
+  </header>
 
-    <h1>Bahn-Tracker</h1>
-    
-    <button id="btnStart" class="start">Fahrt starten</button>
-    <button id="btnStop" class="stop" disabled>Stopp</button>
+  <!-- LIVE-PANEL -->
+  <div class="card" id="liveCard">
+    <div class="big-time" id="elapsed">00:00</div>
+    <div class="status" id="state">Bereit</div>
 
-    <div id="status">Status: Bereit</div>
-    
-    <div id="log"></div>
-
-    <div class="stats">
-        Gesamtfahrten: <span id="count">0</span>
+    <div class="scope-wrap">
+      <canvas id="wave"></canvas>
+      <div class="scope-label">Vibrationssignal (8 s)</div>
     </div>
 
-    <script>
-        let isTracking = false;
-        let startTime = 0;
-        let lastSegmentTime = 0;
-        let segments = [];
-        let sensorData = [];
+    <div class="bars">
+      <div class="bar-row"><span class="ax">X</span><div class="bar-track"><div class="bar-fill" id="barX"></div></div></div>
+      <div class="bar-row"><span class="ax">Y</span><div class="bar-track"><div class="bar-fill" id="barY"></div></div></div>
+      <div class="bar-row"><span class="ax">Z</span><div class="bar-track"><div class="bar-fill" id="barZ"></div></div></div>
+    </div>
 
-        const btnStart = document.getElementById('btnStart');
-        const btnStop = document.getElementById('btnStop');
-        const logDiv = document.getElementById('log');
-        const statusDiv = document.getElementById('status');
+    <div class="live-stats">
+      <div class="ls"><span class="ls-val" id="lsMoving">00:00</span><span class="ls-lbl">in Bewegung</span></div>
+      <div class="ls"><span class="ls-val" id="lsStopped">00:00</span><span class="ls-lbl">Stillstand</span></div>
+      <div class="ls"><span class="ls-val" id="lsStops">0</span><span class="ls-lbl">Stopps</span></div>
+    </div>
 
-        // Sensor-Schwellenwert (Anpassbar)
-        const ACCEL_THRESHOLD = 1.5; // Abweichung von der Ruhe
+    <div class="meter">
+      <div class="meter-label">
+        <span>Aktuelle Schwankung</span>
+        <span id="meterVal">–</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" id="meterFill"></div>
+      </div>
+    </div>
 
-        btnStart.onclick = async () => {
-            // iOS benötigt eine explizite Anfrage für Motion Sensors
-            if (typeof DeviceMotionEvent.requestPermission === 'function') {
-                const permission = await DeviceMotionEvent.requestPermission();
-                if (permission !== 'granted') {
-                    alert("Sensor-Zugriff verweigert!");
-                    return;
-                }
-            }
+    <div class="controls">
+      <button id="startBtn" onclick="startRecording()">Start</button>
+      <button id="stopBtn" onclick="stopRecording()" disabled>Stopp</button>
+    </div>
+  </div>
 
-            startTracking();
-        };
+  <!-- EVENT-LOG -->
+  <div class="card" id="logCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 style="font-size:16px;">Segment-Wechsel</h3>
+      <button style="flex:0;padding:6px 12px;font-size:12px;" onclick="clearLog()">Leeren</button>
+    </div>
+    <div class="event-log" id="eventLog"></div>
+  </div>
 
-        btnStop.onclick = stopTracking;
+  <!-- EINSTELLUNGEN -->
+  <div class="card" id="settingsCard">
+    <h3 style="font-size:16px;margin-bottom:8px;">Einstellungen</h3>
+    <div class="settings-row">
+      <label for="sensitivity">Sensitivität</label>
+      <select id="sensitivity" onchange="updateThreshold()">
+        <option value="0.12">Sehr sensibel</option>
+        <option value="0.25" selected>Normal</option>
+        <option value="0.45">Wenig empfindlich</option>
+      </select>
+    </div>
+    <div class="settings-row">
+      <label>Gyro-Filter (Gerät-manipulation)</label>
+      <div class="toggle" id="gyroToggle" onclick="toggleGyro()"></div>
+    </div>
+    <div class="settings-row">
+      <label>Mindest-Stoppzeit (s)</label>
+      <select id="minStop" onchange="updateMinStop()">
+        <option value="2">2</option>
+        <option value="3" selected>3</option>
+        <option value="5">5</option>
+      </select>
+    </div>
+  </div>
 
-        function startTracking() {
-            isTracking = true;
-            segments = [];
-            startTime = Date.now();
-            lastSegmentTime = startTime;
-            
-            btnStart.disabled = true;
-            btnStop.disabled = false;
-            statusDiv.innerText = "Status: Tracke...";
-            logDiv.innerHTML = "Fahrt gestartet...<br>";
+  <!-- ERGEBNIS -->
+  <div class="card" id="resultCard" style="display:none;">
+    <h3 style="font-size:16px;">📊 Auswertung</h3>
+    <div class="result-grid" id="resultGrid"></div>
+  </div>
 
-            window.addEventListener('devicemotion', handleMotion);
-        }
+  <!-- GESAMTSTATISTIK -->
+  <div class="card" id="statsCard">
+    <h3 style="font-size:16px;margin-bottom:8px;">📈 Gesamtstatistik</h3>
+    <div id="statsContent" style="color:var(--muted);font-size:13px;">
+      Noch keine Fahrten aufgezeichnet.
+    </div>
+  </div>
+</div>
 
-        function stopTracking() {
-            isTracking = false;
-            window.removeEventListener('devicemotion', handleMotion);
-            
-            btnStart.disabled = false;
-            btnStop.disabled = true;
-            statusDiv.innerText = "Status: Gestoppt";
-            
-            saveTrip();
-        }
+<script>
+// ---------- Konstanten & State ----------
+const TICK = 250;
+const WINDOW = 2500;
+let threshold = 0.25;
+let minStop = 3000;
+let useGyro = false;
 
-        function handleMotion(event) {
-            if (!isTracking) return;
+let recording = false;
+let samples = [];
+let ema = null;
+let segments = [];
+let currentType = 'stopped';
+let segStart = 0;
+let candidate = 'stopped';
+let candidateCount = 0;
+let startWall = 0;
+let tickTimer = null;
 
-            const acc = event.accelerationIncludingGravity;
-            // Berechne die Magnitude der Beschleunigung (Vektorlänge)
-            const magnitude = Math.sqrt(acc.x**2 + acc.y**2 + acc.z**2);
-            
-            // Einfache Logik: Wenn die Beschleunigung stark schwankt -> Umstieg/Halt erkannt
-            // Dies ist ein vereinfachtes Modell für den Prototyp
-            const now = Date.now();
-            const delta = (now - lastSegmentTime) / 1000;
+const allTrips = JSON.parse(localStorage.getItem('bahntracker_trips') || '[]');
 
-            // Wenn die Bewegung sehr gering ist (nahe 9.8 für Schwerkraft), 
-            // deutet das auf eine ruhige Fahrt hin.
-            // Wenn sie hoch ist, deutet das auf Beschleunigung/Bremsen hin.
-            
-            // Hier müsste man eine komplexe Algorithmus-Logik implementieren,
-            // um "Rütteln" von "Konstanter Bewegung" zu unterscheiden.
-        }
+// ---------- Sensor ----------
+function onMotion(e) {
+  if (!recording || !e.accelerationIncludingGravity) return;
+  const a = e.accelerationIncludingGravity;
+  const m = Math.sqrt(a.x*a.x + a.y*a.y + a.z*a.z);
 
-        function saveTrip() {
-            const duration = (Date.now() - startTime) / 1000;
-            logDiv.innerHTML += `Fahrt beendet: ${duration.toFixed(1)}s<br>`;
-            
-            // Statistik speichern (im LocalStorage)
-            let trips = JSON.parse(localStorage.getItem('trips') || '[]');
-            trips.push({ date: new Date(), duration: duration });
-            localStorage.setItem('trips', JSON.stringify(trips));
-            
-            updateStats();
-        }
+  ema = ema === null ? m : ema * 0.95 + m * 0.05;
+  let hp = m - ema;
 
-        function updateStats() {
-            let trips = JSON.parse(localStorage.getItem('trips') || '[]');
-            document.getElementById('count').innerText = trips.length;
-        }
+  // Gyro-Filter: bei starker Rotation (Gerät handling) Varianz dämpfen
+  if (useGyro && e.rotationRate) {
+    const r = e.rotationRate;
+    const rot = Math.sqrt(r.alpha*r.alpha + r.beta*r.beta + r.gamma*r.gamma);
+    if (rot > 30) hp *= 0.3;  // Verdacht auf Handling → Signal dämpfen
+  }
 
-        // Initial beim Laden
-        updateStats();
-    </script>
+  samples.push({ t: performance.now(), hp, x: a.x, y: a.y, z: a.z });
+}
+
+// ---------- Klassifikation ----------
+function currentVariance() {
+  const now = performance.now();
+  const win = samples.filter(s => now - s.t <= WINDOW);
+  if (win.length < 3) return null;
+  const mean = win.reduce((a, s) => a + s.hp, 0) / win.length;
+  const variance = win.reduce((a, s) => a + (s.hp - mean) ** 2, 0) / win.length;
+  return Math.sqrt(variance);
+}
+
+function classify() {
+  const v = currentVariance();
+  return (v !== null && v > threshold) ? 'moving' : 'stopped';
+}
+
+function updateState() {
+  const now = performance.now();
+  const type = classify();
+  const dur = now - segStart;
+
+  if (type !== currentType) {
+    if (type === candidate) {
+      candidateCount++;
+      if (candidateCount >= 3) {
+        segments.push({ type: currentType, start: segStart, end: now });
+        currentType = type;
+        segStart = now;
+        candidate = null;
+        candidateCount = 0;
+        logEvent(type, now - segStart);
+      }
+    } else {
+      candidate = type;
+      candidateCount = 1;
+    }
+  } else {
+    candidate = null;
+    candidateCount = 0;
+  }
+}
+
+// ---------- Event-Log ----------
+function logEvent(type, dur) {
+  const log = document.getElementById('eventLog');
+  const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const item = document.createElement('div');
+  item.className = 'event-item';
+  const label = type === 'moving' ? '▶️ Bewegung' : '🛑 Stillstand';
+  const cls = type === 'moving' ? 'move' : 'stop';
+  item.innerHTML = `
+    <span class="event-type ${cls}">${label}</span>
+    <span class="event-time">${time}</span>
+  `;
+  log.prepend(item);
+}
+
+function clearLog() {
+  document.getElementById('eventLog').innerHTML = '';
+}
+
+// ---------- Live-Dashboard ----------
+function fmt(ms) {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
+}
+
+function setBar(id, v, scale) {
+  const el = document.getElementById(id);
+  const w = v === undefined ? 0 : scale(v);
+  el.style.width = w / 2 + '%';
+  el.style.left = v < 0 ? (50 - w / 2) + '%' : '50%';
+}
+
+function renderLive() {
+  const now = performance.now();
+  let curStart = segStart;
+  for (const seg of segments) if (seg.type === currentType) curStart = seg.start;
+
+  const label = currentType === 'moving' ? '🚄 In Bewegung' : '🛑 Stillstand';
+  document.getElementById('state').innerHTML =
+    `${label} – seit ${fmt(now - curStart)}`;
+  document.getElementById('elapsed').textContent = fmt(now - startWall);
+
+  let moving = 0, stopped = 0;
+  for (const seg of segments) {
+    const dur = seg.end - seg.start;
+    seg.type === 'moving' ? moving += dur : stopped += dur;
+  }
+  const openDur = now - segStart;
+  currentType === 'moving' ? moving += openDur : stopped += openDur;
+
+  let stopCount = 0;
+  for (const seg of segments)
+    if (seg.type === 'stopped' && seg.end - seg.start >= minStop) stopCount++;
+  if (currentType === 'stopped' && openDur >= minStop) stopCount++;
+
+  document.getElementById('lsMoving').textContent  = fmt(moving);
+  document.getElementById('lsStopped').textContent = fmt(stopped);
+  document.getElementById('lsStops').textContent  = stopCount;
+
+  const v = currentVariance();
+  const pct = Math.min(100, v / (threshold * 2.5) * 100);
+  const meter = document.getElementById('meterFill');
+  meter.style.width = pct + '%';
+  meter.classList.toggle('hot', v > threshold);
+  document.getElementById('meterVal').textContent =
+    (v ?? 0).toFixed(2) + (v > threshold ? ' ▲' : ' ▼');
+}
+
+// ---------- Oszilloskop ----------
+let scopeRunning = false;
+
+function drawScope() {
+  if (!scopeRunning) return;
+  const canvas = document.getElementById('wave');
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth * dpr, H = canvas.clientHeight * dpr;
+  if (canvas.width !== W) { canvas.width = W; canvas.height = H; }
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+
+  const now = performance.now();
+  samples = samples.filter(s => now - s.t <= SCOPE_MS);
+
+  ctx.strokeStyle = 'rgba(255,255,255,.08)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(0, H * i / 4); ctx.lineTo(W, H * i / 4);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.25)';
+  ctx.beginPath(); ctx.moveTo(0, H/2); ctx.lineTo(W, H/2); ctx.stroke();
+
+  ctx.strokeStyle = '#3ddc84';
+  ctx.lineWidth = 2 * dpr;
+  ctx.beginPath();
+  samples.forEach((s, i) => {
+    const x = W * (1 - (now - s.t) / SCOPE_MS);
+    const y = H/2 - (s.hp / 1.0) * (H/2);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  });
+  ctx.stroke();
+
+  requestAnimationFrame(drawScope);
+}
+
+// ---------- Aufnahme ----------
+async function startRecording() {
+  if (typeof DeviceMotionEvent !== 'undefined' &&
+      typeof DeviceMotionEvent.requestPermission === 'function') {
+    try {
+      const res = await DeviceMotionEvent.requestPermission();
+      if (res !== 'granted') { alert('Zugriff auf den Beschleunigungssensor wurde verweigert.'); return; }
+    } catch (e) { alert('Sensorzugriff fehlgeschlagen.'); return; }
+  }
+  if (typeof DeviceMotionEvent === 'undefined') {
+    alert('Dieses Gerät unterstützt keinen Beschleunigungssensor.'); return;
+  }
+
+  samples = []; segments = []; currentType = 'moving';
+  segStart = startWall = performance.now();
+  candidate = null; candidateCount = 0; ema = null;
+  recording = true;
+  scopeRunning = true;
+
+  window.addEventListener('devicemotion', onMotion);
+  classifyTimer = setInterval(updateState, TICK);
+  tickTimer = setInterval(() => { updateState(); renderLive(); }, TICK);
+  drawScope();
+
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('stopBtn').disabled = false;
+  document.getElementById('resultCard').style.display = 'none';
+  clearLog();
+}
+
+function stopRecording() {
+  scopeRunning = false;
+  recording = false;
+  window.removeEventListener('devicemotion', onMotion);
+  clearInterval(classifyTimer);
+  clearInterval(tickTimer);
+
+  const now = performance.now();
+  updateState();
+  segments.push({ type: currentType, start: segStart, end: now });
+
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('stopBtn').disabled = true;
+  renderLive();
+  showResult(now - startWall);
+}
+
+// ---------- Auswertung ----------
+function showResult(total) {
+  const card = document.getElementById('resultCard');
+  const grid = document.getElementById('resultGrid');
+  card.style.display = 'block';
+
+  let moving = 0, stopped = 0, stopCount = 0;
+  for (const seg of segments) {
+    const dur = seg.end - seg.start;
+    if (seg.type === 'moving') moving += dur;
+    else { stopped += dur; stopCount++; }
+  }
+
+  grid.innerHTML = `
+    <div class="result-cell"><div class="val">${fmt(total)}</div><div class="lbl">Gesamtzeit</div></div>
+    <div class="result-cell"><div class="val">${fmt(moving)}</div><div class="lbl">Fahrzeit</div></div>
+    <div class="result-cell"><div class="val">${fmt(stopped)}</div><div class="lbl">Stoppzeit</div></div>
+    <div class="result-cell"><div class="val">${stopCount}</div><div class="lbl">Anzahl Stopps</div></div>
+  `;
+
+  // In lokale Statistik schreiben
+  allTrips.push({
+    date: new Date().toLocaleDateString('de-DE'),
+    total, moving, stopped, stopCount
+  });
+  localStorage.setItem('bahntracker_trips', JSON.stringify(allTrips));
+  renderStats();
+}
+
+// ---------- Gesamtstatistik ----------
+function renderStats() {
+  const el = document.getElementById('statsContent');
+  if (allTrips.length === 0) {
+    el.innerHTML = 'Noch keine Fahrten aufgezeichnet.';
+    return;
+  }
+  const n = allTrips.length;
+  const avgTotal = allTrips.reduce((a,t) => a + t.total, 0) / n;
+  const avgMoving = allTrips.reduce((a,t) => a + t.moving, 0) / n;
+  const avgStopped = allTrips.reduce((a,t) => a + t.stopped, 0) / n;
+  const avgStops = allTrips.reduce((a,t) => a + t.stopCount, 0) / n;
+
+  el.innerHTML = `
+    <div style="color:var(--text);font-size:13px;margin-bottom:8px;">
+      Basierend auf ${n} ${n === 1 ? 'Aufzeichnung' : 'Aufzeichnungen'}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div>Ø Gesamtzeit: <strong>${fmt(avgTotal)}</strong></div>
+      <div>Ø Fahrzeit: <strong>${fmt(avgMoving)}</strong></div>
+      <div>Ø Stoppzeit: <strong>${fmt(avgStopped)}</strong></div>
+      <div>Ø Stopps: <strong>${avgStops.toFixed(1)}</strong></div>
+    </div>
+  `;
+}
+
+// ---------- Einstellungen ----------
+function updateThreshold() {
+  threshold = parseFloat(document.getElementById('sensitivity').value);
+}
+function updateMinStop() {
+  minStop = parseFloat(document.getElementById('minStop').value) * 1000;
+}
+function toggleGyro() {
+  useGyro = !useGyro;
+  document.getElementById('gyroToggle').classList.toggle('on', useGyro);
+}
+
+// ---------- Init ----------
+window.addEventListener('load', () => {
+  updateThreshold();
+  updateMinStop();
+  renderStats();
+});
+</script>
 </body>
 </html>
-
-							<script>
-                            	
-							</script>
-                        </body>
-                        </html>
-                    
