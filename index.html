@@ -1,0 +1,149 @@
+
+                        <!DOCTYPE html>
+                        <html lang="en">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+							<style>
+								body {
+									background-color: white; /* Ensure the iframe has a white background */
+								}
+
+								
+							</style>
+                        </head>
+                        <body>
+                            <!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport, content="width=device-width, initial-scale=1.0">
+    <title>Bahn-Tracker</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; background: #f0f0f0; }
+        button { padding: 20px 40px; font-size: 1.2rem; border-radius: 10px; border: none; cursor: pointer; margin: 10px; }
+        .start { background: #28a745; color: white; }
+        .stop { background: #dc3545; color: white; }
+        #log { margin-top: 20px; text-align: left; background: white; padding: 10px; border-radius: 5px; height: 200px; overflow-y: auto; }
+        .stats { margin-top: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Bahn-Tracker</h1>
+    
+    <button id="btnStart" class="start">Fahrt starten</button>
+    <button id="btnStop" class="stop" disabled>Stopp</button>
+
+    <div id="status">Status: Bereit</div>
+    
+    <div id="log"></div>
+
+    <div class="stats">
+        Gesamtfahrten: <span id="count">0</span>
+    </div>
+
+    <script>
+        let isTracking = false;
+        let startTime = 0;
+        let lastSegmentTime = 0;
+        let segments = [];
+        let sensorData = [];
+
+        const btnStart = document.getElementById('btnStart');
+        const btnStop = document.getElementById('btnStop');
+        const logDiv = document.getElementById('log');
+        const statusDiv = document.getElementById('status');
+
+        // Sensor-Schwellenwert (Anpassbar)
+        const ACCEL_THRESHOLD = 1.5; // Abweichung von der Ruhe
+
+        btnStart.onclick = async () => {
+            // iOS benötigt eine explizite Anfrage für Motion Sensors
+            if (typeof DeviceMotionEvent.requestPermission === 'function') {
+                const permission = await DeviceMotionEvent.requestPermission();
+                if (permission !== 'granted') {
+                    alert("Sensor-Zugriff verweigert!");
+                    return;
+                }
+            }
+
+            startTracking();
+        };
+
+        btnStop.onclick = stopTracking;
+
+        function startTracking() {
+            isTracking = true;
+            segments = [];
+            startTime = Date.now();
+            lastSegmentTime = startTime;
+            
+            btnStart.disabled = true;
+            btnStop.disabled = false;
+            statusDiv.innerText = "Status: Tracke...";
+            logDiv.innerHTML = "Fahrt gestartet...<br>";
+
+            window.addEventListener('devicemotion', handleMotion);
+        }
+
+        function stopTracking() {
+            isTracking = false;
+            window.removeEventListener('devicemotion', handleMotion);
+            
+            btnStart.disabled = false;
+            btnStop.disabled = true;
+            statusDiv.innerText = "Status: Gestoppt";
+            
+            saveTrip();
+        }
+
+        function handleMotion(event) {
+            if (!isTracking) return;
+
+            const acc = event.accelerationIncludingGravity;
+            // Berechne die Magnitude der Beschleunigung (Vektorlänge)
+            const magnitude = Math.sqrt(acc.x**2 + acc.y**2 + acc.z**2);
+            
+            // Einfache Logik: Wenn die Beschleunigung stark schwankt -> Umstieg/Halt erkannt
+            // Dies ist ein vereinfachtes Modell für den Prototyp
+            const now = Date.now();
+            const delta = (now - lastSegmentTime) / 1000;
+
+            // Wenn die Bewegung sehr gering ist (nahe 9.8 für Schwerkraft), 
+            // deutet das auf eine ruhige Fahrt hin.
+            // Wenn sie hoch ist, deutet das auf Beschleunigung/Bremsen hin.
+            
+            // Hier müsste man eine komplexe Algorithmus-Logik implementieren,
+            // um "Rütteln" von "Konstanter Bewegung" zu unterscheiden.
+        }
+
+        function saveTrip() {
+            const duration = (Date.now() - startTime) / 1000;
+            logDiv.innerHTML += `Fahrt beendet: ${duration.toFixed(1)}s<br>`;
+            
+            // Statistik speichern (im LocalStorage)
+            let trips = JSON.parse(localStorage.getItem('trips') || '[]');
+            trips.push({ date: new Date(), duration: duration });
+            localStorage.setItem('trips', JSON.stringify(trips));
+            
+            updateStats();
+        }
+
+        function updateStats() {
+            let trips = JSON.parse(localStorage.getItem('trips') || '[]');
+            document.getElementById('count').innerText = trips.length;
+        }
+
+        // Initial beim Laden
+        updateStats();
+    </script>
+</body>
+</html>
+
+							<script>
+                            	
+							</script>
+                        </body>
+                        </html>
+                    
